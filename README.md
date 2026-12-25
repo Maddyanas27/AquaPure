@@ -22,7 +22,7 @@ E-commerce water purifier app (customer + dealer), admin panel, and daily Instag
 | Payments | Razorpay Test Mode, client-only checkout |
 | Push notifications | Firebase Cloud Messaging |
 | Maps | OpenStreetMap |
-| Automation | n8n (Docker) |
+
 
 ## Decisions
 

@@ -1,0 +1,35 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*-service-account*.json
+serviceAccountKey.json
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+.vercel/
+
+# Firebase
+firebase-debug.log
+.firebase/
+
+# Docker volumes (n8n / WAHA data)
+automation/data/
+
+# Firebase client config (set up locally with flutterfire configure)
+mobile_app/android/app/google-services.json
+mobile_app/lib/firebase_options.dart
+
+# Seed script dependencies
+seed_data/node_modules/
+
+# Built APK (share it directly or attach to a GitHub release)
+*.apk

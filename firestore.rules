@@ -1,0 +1,62 @@
+rules_version = '2';
+
+// AquaPure Firestore rules.
+// Customers and dealers use the mobile app; one admin uses the web panel.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function isAdmin() {
+      return signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    // Profiles. A user signs up as a customer, or as a dealer waiting for approval.
+    // They can never make themselves an admin or approve themselves.
+    match /users/{uid} {
+      allow read: if isMe(uid) || isAdmin();
+      allow create: if isMe(uid)
+        && (
+          (request.resource.data.role == 'customer'
+            && !('dealerStatus' in request.resource.data))
+          || (request.resource.data.role == 'dealer'
+            && request.resource.data.dealerStatus == 'pending')
+        );
+      allow update: if (isMe(uid) && onlyChanges(['name', 'phone', 'address', 'fcmToken']))
+        || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Catalogue: anyone signed in can read; only the admin changes it.
+    match /products/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Orders: a user places and reads their own; only the admin changes the status.
+    match /orders/{id} {
+      allow read: if (signedIn() && resource.data.userId == request.auth.uid) || isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'placed';
+      allow update, delete: if isAdmin();
+    }
+
+    // Service bookings: a user books and may cancel their own; the admin manages them.
+    match /serviceBookings/{id} {
+      allow read: if (signedIn() && resource.data.userId == request.auth.uid) || isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'open';
+      allow update: if isAdmin()
+        || (signedIn() && resource.data.userId == request.auth.uid
+            && onlyChanges(['status'])
+            && request.resource.data.status == 'cancelled');
+      allow delete: if isAdmin();
+    }
+  }
+}
